@@ -1,15 +1,16 @@
 # Forest Hill Tea Dashboard
 
-React frontend for the Forest Hill Tea operations and forecasting system. It uses Firebase Authentication, the Node API, and the Python yield forecast service in `Community-Project-Backend`.
+React frontend for the Forest Hill Tea operations and forecasting system. Authentication and application data go through the Node API; the Python yield forecast service provides predictions.
 
 ## Connected Features
 
-- Firebase email/password login, account creation, and password reset
-- Dashboard access verified through the Node API's `/api/v1/auth/me` endpoint
-- Live dashboard summary and production data-entry requests
+- Backend email/password login and session refresh
+- Signup requests that remain pending until an admin approves and assigns a role
+- Admin approval/rejection queue backed by the Node API
+- Dashboard access and permissions enforced by the backend
+- Live summary, production, farmer, employee, and sales requests
+- CSV reports generated from backend production and sales records
 - Yield estimates based on recorded production and the Python forecast API
-
-Other report, administration, farmer, employee, and sales screens remain UI prototypes unless noted above.
 
 ## Setup
 
@@ -19,14 +20,14 @@ Install dependencies:
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in the Firebase **web app** values from Firebase Console. Enable Email/Password sign-in in Firebase Authentication. Never put the Firebase Admin service-account JSON in this frontend or in a `VITE_` variable. The backend's service account stays in the Node API environment.
+Copy `.env.example` to `.env` if the backend API uses a different URL. The frontend needs only the API base URLs; all Firebase configuration and Admin credentials stay on the backend.
 
-Start the services from `Community-Project-Backend`:
+Start the separate backend repository's services:
 
 - Node API: `http://localhost:4000`
 - Python forecast API: `http://localhost:8000`
 
-The Node API's Firebase Admin project must match the Firebase web project. Set each backend's CORS origin to the Vite origin, normally `http://localhost:5173`, if it differs from its default.
+Set the Node API's CORS origin to the Vite origin, normally `http://localhost:5173`, if it differs from its default.
 
 Start the frontend:
 
@@ -34,7 +35,9 @@ Start the frontend:
 npm run dev
 ```
 
-Create Firebase users with the signup screen or Firebase Console. The current backend does not assign application roles or enforce role-based authorization, so signup does not grant an admin or manager role.
+Users can sign in after an administrator has approved their signup request. There is no password-reset flow in this application.
+
+The browser stores the backend-issued tokens in `sessionStorage` for the current tab. API roles are always enforced by the Node service; navigation visibility is only a convenience.
 
 ## Checks
 
@@ -45,17 +48,16 @@ npm run build
 
 ## Routes
 
-| Route                              | Page                          |
-| ---------------------------------- | ----------------------------- |
-| `/`                                | Login                         |
-| `/signup`                          | Account signup                |
-| `/reset-password`                  | Password reset                |
-| `/dashboard`                       | Executive dashboard           |
-| `/dashboard/production`            | Tea production                |
-| `/dashboard/forecasts`             | Yield estimates               |
-| `/dashboard/reports`               | Reports                       |
-| `/dashboard/data-entry/production` | Production data entry         |
-| `/dashboard/data-entry/farmer`     | Farmer data entry prototype   |
-| `/dashboard/data-entry/employee`   | Employee data entry prototype |
-| `/dashboard/data-entry/sales`      | Sales data entry prototype    |
-| `/dashboard/admin/users`           | User accounts prototype       |
+| Route                              | Page                   |
+| ---------------------------------- | ---------------------- |
+| `/`                                | Login                  |
+| `/signup`                          | Signup request         |
+| `/dashboard`                       | Executive dashboard    |
+| `/dashboard/production`            | Tea production         |
+| `/dashboard/forecasts`             | Yield estimates        |
+| `/dashboard/reports`               | Reports                |
+| `/dashboard/data-entry/production` | Production data entry  |
+| `/dashboard/data-entry/farmer`     | Farmer data entry      |
+| `/dashboard/data-entry/employee`   | Employee data entry    |
+| `/dashboard/data-entry/sales`      | Sales data entry       |
+| `/dashboard/admin/users`           | Admin signup approvals |

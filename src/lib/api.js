@@ -1,11 +1,37 @@
-import { auth } from "./firebase";
-
 const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000/api/v1"
 ).replace(/\/$/, "");
 const forecastBaseUrl = (
   import.meta.env.VITE_FORECAST_API_BASE_URL ?? "http://localhost:8000/api/v1"
 ).replace(/\/$/, "");
+
+const SESSION_KEY = "forest-hill-session";
+let refreshInProgress;
+
+export function getSession() {
+  try {
+    return JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "null");
+  } catch {
+    sessionStorage.removeItem(SESSION_KEY);
+    return null;
+  }
+}
+
+export function saveSession(session) {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+}
+
+export function clearSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
+class ApiError extends Error {
+  constructor(message, status, code) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 
 async function request(baseUrl, path, options = {}) {
   const headers = new Headers(options.headers);
@@ -18,20 +44,66 @@ async function request(baseUrl, path, options = {}) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.error ?? `Request failed (${response.status}).`);
+    throw new ApiError(
+      payload.error ?? `Request failed (${response.status}).`,
+      response.status,
+      payload.code,
+    );
   }
   return payload.data ?? payload;
 }
 
-export async function apiRequest(path, options = {}) {
-  if (!auth?.currentUser) {
-    throw new Error("Sign in before accessing Forest Hill Tea data.");
+export function publicApiRequest(path, options = {}) {
+  return request(apiBaseUrl, path, options);
+}
+
+async function refreshSession() {
+  const currentSession = getSession();
+  if (!currentSession?.refreshToken) {
+    clearSession();
+    throw new ApiError("Your session has expired. Please sign in again.", 401);
   }
 
-  const token = await auth.currentUser.getIdToken();
-  const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
-  return request(apiBaseUrl, path, { ...options, headers });
+  if (!refreshInProgress) {
+    refreshInProgress = request(apiBaseUrl, "/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken: currentSession.refreshToken }),
+    })
+      .then((refreshed) => {
+        saveSession(refreshed);
+        return refreshed;
+      })
+      .catch((error) => {
+        clearSession();
+        throw error;
+      })
+      .finally(() => {
+        refreshInProgress = null;
+      });
+  }
+
+  return refreshInProgress;
+}
+
+export async function apiRequest(path, options = {}) {
+  const currentSession = getSession();
+  if (!currentSession?.idToken) {
+    throw new ApiError("Sign in before accessing Forest Hill Tea data.", 401);
+  }
+
+  const makeRequest = (idToken) => {
+    const headers = new Headers(options.headers);
+    headers.set("Authorization", `Bearer ${idToken}`);
+    return request(apiBaseUrl, path, { ...options, headers });
+  };
+
+  try {
+    return await makeRequest(currentSession.idToken);
+  } catch (error) {
+    if (error.status !== 401 || path === "/auth/refresh") throw error;
+    const refreshed = await refreshSession();
+    return makeRequest(refreshed.idToken);
+  }
 }
 
 export function forecastRequest(path, options = {}) {
