@@ -1,7 +1,35 @@
 import { useState } from "react";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { auth, firebaseConfigured } from "../../lib/firebase";
 
 function Signup() {
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      if (!auth)
+        throw new Error("Firebase is not configured for this frontend.");
+      const credential = await createUserWithEmailAndPassword(
+        auth,
+        formData.get("email"),
+        formData.get("password"),
+      );
+      await updateProfile(credential.user, {
+        displayName: formData.get("name"),
+      });
+      window.location.assign("/dashboard");
+    } catch (submitError) {
+      setError(submitError.message);
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <section
@@ -15,7 +43,7 @@ function Signup() {
       <p className="auth-card__intro">
         Set up your Forest Hill Tea dashboard account.
       </p>
-      <form className="auth-form" onSubmit={(event) => event.preventDefault()}>
+      <form className="auth-form" onSubmit={handleSubmit}>
         <label htmlFor="signup-name">
           Full name
           <input
@@ -38,13 +66,6 @@ function Signup() {
             required
           />
         </label>
-        <label htmlFor="signup-role">
-          Role
-          <select id="signup-role" name="role" defaultValue="Manager">
-            <option>Manager</option>
-            <option>Data-entry person</option>
-          </select>
-        </label>
         <label htmlFor="signup-password">
           Password
           <input
@@ -63,7 +84,19 @@ function Signup() {
           />
           Show password
         </label>
-        <button type="submit">Create account</button>
+        <button type="submit" disabled={isSubmitting || !firebaseConfigured}>
+          {isSubmitting ? "Creating account..." : "Create account"}
+        </button>
+        {!firebaseConfigured && (
+          <p className="field-note" role="status">
+            Firebase web configuration is required to create an account.
+          </p>
+        )}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
       </form>
       <p className="auth-card__footer">
         Already have an account? <a href="/">Log in</a>

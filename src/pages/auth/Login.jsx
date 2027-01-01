@@ -1,61 +1,45 @@
 import { useState } from "react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth, firebaseConfigured } from "../../lib/firebase";
 
-function Login({ demoCredentials }) {
+function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const applyDemoCredentials = (credentials) => {
-    setEmail(credentials.email);
-    setPassword(credentials.password);
-    setLoginError("");
-  };
-
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const credentialsMatch = demoCredentials.some(
-      (credentials) =>
-        credentials.email === email && credentials.password === password,
-    );
-
-    if (!credentialsMatch) {
-      setLoginError("Use one of the demo accounts shown below to continue.");
-      return;
+    setLoginError("");
+    setIsSubmitting(true);
+    try {
+      if (!auth)
+        throw new Error("Firebase is not configured for this frontend.");
+      await signInWithEmailAndPassword(auth, email, password);
+      window.location.assign("/dashboard");
+    } catch (error) {
+      const messages = {
+        "auth/invalid-credential": "Email or password is incorrect.",
+        "auth/too-many-requests": "Too many attempts. Try again later.",
+        "auth/network-request-failed":
+          "Could not reach Firebase. Check your connection.",
+      };
+      setLoginError(messages[error.code] ?? error.message);
+      setIsSubmitting(false);
     }
-
-    window.location.assign("/dashboard");
   };
 
   return (
     <section className="auth-card" aria-labelledby="login-title">
       <h1 id="login-title">Manager login</h1>
       <p className="auth-card__intro">
-        Choose your role, then enter your account details.
+        Sign in with your Forest Hill Tea account.
       </p>
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="form-section">
-          <h2>1. Choose your role</h2>
-          <label htmlFor="login-role">
-            Role
-            <select id="login-role" name="role" defaultValue="Manager">
-              <option>CEO / Admin</option>
-              <option>Manager</option>
-              <option>Data-entry person</option>
-            </select>
-          </label>
-          <p className="field-note">
-            Options: CEO / Admin - Manager - Data-entry person
-          </p>
-          <p className="field-note">
-            Choosing CEO / Admin does not grant access. Your account permissions
-            decide what you can use.
-          </p>
-        </div>
-        <div className="form-section">
-          <h2>2. Log in</h2>
           <label htmlFor="email">
-            Username or email
+            Email address
             <input
               id="email"
               name="email"
@@ -90,7 +74,15 @@ function Login({ demoCredentials }) {
             </label>
             <a href="/reset-password">Forgot password?</a>
           </div>
-          <button type="submit">Log in</button>
+          <button type="submit" disabled={isSubmitting || !firebaseConfigured}>
+            {isSubmitting ? "Signing in..." : "Log in"}
+          </button>
+          {!firebaseConfigured && (
+            <p className="field-note" role="status">
+              Add the Firebase web configuration to the frontend environment
+              file to enable sign-in.
+            </p>
+          )}
           {loginError && (
             <p className="form-error" role="alert">
               {loginError}
@@ -98,27 +90,6 @@ function Login({ demoCredentials }) {
           )}
         </div>
       </form>
-      <aside className="demo-credentials" aria-labelledby="demo-title">
-        <h2 id="demo-title">Demo credentials</h2>
-        <p>Use either demo account to preview the login UI.</p>
-        <div className="demo-credentials__list">
-          {demoCredentials.map((credentials) => (
-            <div className="demo-credentials__item" key={credentials.email}>
-              <div>
-                <strong>{credentials.label}</strong>
-                <span>{credentials.email}</span>
-                <span>{credentials.password}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => applyDemoCredentials(credentials)}
-              >
-                Use demo
-              </button>
-            </div>
-          ))}
-        </div>
-      </aside>
       <p className="auth-card__footer">
         Need an account? <a href="/signup">Sign up</a>
       </p>

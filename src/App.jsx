@@ -1,3 +1,7 @@
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { apiRequest } from "./lib/api";
+import { auth, firebaseConfigured } from "./lib/firebase";
 import AuthLayout from "./layouts/AuthLayout";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Login from "./pages/auth/Login";
@@ -14,21 +18,31 @@ import SalesEntry from "./pages/data-entry/SalesEntry";
 import Reports from "./pages/reports/Reports";
 import "./App.css";
 
-const demoCredentials = [
-  {
-    label: "Manager demo",
-    email: "manager.demo@foresthill.example",
-    password: "ManagerDemo123!",
-  },
-  {
-    label: "Admin demo",
-    email: "admin.demo@foresthill.example",
-    password: "AdminDemo123!",
-  },
-];
-
 function App() {
   const path = window.location.pathname;
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!firebaseConfigured);
+
+  useEffect(() => {
+    if (!auth) return undefined;
+
+    return onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setUser(null);
+        setAuthReady(true);
+        return;
+      }
+
+      try {
+        setUser(await apiRequest("/auth/me"));
+      } catch {
+        setUser(null);
+        await signOut(auth);
+      } finally {
+        setAuthReady(true);
+      }
+    });
+  }, []);
 
   const dashboardPages = {
     "/dashboard": <ExecutiveDashboard />,
@@ -46,8 +60,20 @@ function App() {
   };
 
   if (path.startsWith("/dashboard")) {
+    if (!firebaseConfigured || !authReady || !user) {
+      return (
+        <AuthLayout>
+          {!firebaseConfigured || authReady ? (
+            <Login />
+          ) : (
+            <p role="status">Checking your session...</p>
+          )}
+        </AuthLayout>
+      );
+    }
+
     return (
-      <DashboardLayout>
+      <DashboardLayout user={user}>
         {dashboardPages[path] || <ComingSoonPage />}
       </DashboardLayout>
     );
@@ -59,7 +85,7 @@ function App() {
     ) : path === "/signup" ? (
       <Signup />
     ) : (
-      <Login demoCredentials={demoCredentials} />
+      <Login />
     );
 
   return <AuthLayout>{page}</AuthLayout>;
