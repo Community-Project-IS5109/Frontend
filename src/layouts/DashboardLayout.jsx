@@ -1,3 +1,6 @@
+import { signOut } from "firebase/auth";
+import { auth } from "../lib/firebase";
+
 const navigationGroups = [
   {
     label: "Overview",
@@ -29,7 +32,12 @@ const navigationGroups = [
   },
 ];
 
-function DashboardLayout({ children }) {
+function DashboardLayout({ children, user }) {
+  const handleLogout = async () => {
+    if (auth) await signOut(auth);
+    window.location.assign("/");
+  };
+
   return (
     <div className="dashboard-layout">
       <aside className="dashboard-sidebar">
@@ -37,6 +45,7 @@ function DashboardLayout({ children }) {
           Forest Hill Tea
         </a>
         <p className="dashboard-sidebar__caption">Operations dashboard</p>
+        <p className="dashboard-sidebar__caption">{user.name || user.email}</p>
         <nav className="dashboard-nav" aria-label="Dashboard navigation">
           {navigationGroups.map((group) => (
             <div className="dashboard-nav__group" key={group.label}>
@@ -49,9 +58,13 @@ function DashboardLayout({ children }) {
             </div>
           ))}
         </nav>
-        <a className="dashboard-logout" href="/">
+        <button
+          className="dashboard-logout"
+          type="button"
+          onClick={handleLogout}
+        >
           Log out
-        </a>
+        </button>
       </aside>
       <main className="dashboard-content">{children}</main>
     </div>
