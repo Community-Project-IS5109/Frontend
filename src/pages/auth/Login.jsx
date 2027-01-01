@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth, firebaseConfigured } from "../../lib/firebase";
+import { publicApiRequest, saveSession } from "../../lib/api";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -14,16 +13,17 @@ function Login() {
     setLoginError("");
     setIsSubmitting(true);
     try {
-      if (!auth)
-        throw new Error("Firebase is not configured for this frontend.");
-      await signInWithEmailAndPassword(auth, email, password);
+      const session = await publicApiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      saveSession(session);
       window.location.assign("/dashboard");
     } catch (error) {
       const messages = {
-        "auth/invalid-credential": "Email or password is incorrect.",
-        "auth/too-many-requests": "Too many attempts. Try again later.",
-        "auth/network-request-failed":
-          "Could not reach Firebase. Check your connection.",
+        ACCOUNT_PENDING: "Your account is waiting for administrator approval.",
+        INVALID_CREDENTIALS: "Email or password is incorrect.",
+        AUTH_PROVIDER_UNAVAILABLE: "Authentication is temporarily unavailable.",
       };
       setLoginError(messages[error.code] ?? error.message);
       setIsSubmitting(false);
@@ -32,7 +32,7 @@ function Login() {
 
   return (
     <section className="auth-card" aria-labelledby="login-title">
-      <h1 id="login-title">Manager login</h1>
+      <h1 id="login-title">Sign in to Forest Hill Tea</h1>
       <p className="auth-card__intro">
         Sign in with your Forest Hill Tea account.
       </p>
@@ -72,17 +72,10 @@ function Login() {
               />
               Show password
             </label>
-            <a href="/reset-password">Forgot password?</a>
           </div>
-          <button type="submit" disabled={isSubmitting || !firebaseConfigured}>
+          <button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Signing in..." : "Log in"}
           </button>
-          {!firebaseConfigured && (
-            <p className="field-note" role="status">
-              Add the Firebase web configuration to the frontend environment
-              file to enable sign-in.
-            </p>
-          )}
           {loginError && (
             <p className="form-error" role="alert">
               {loginError}

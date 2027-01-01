@@ -1,5 +1,4 @@
-import { signOut } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { clearSession } from "../lib/api";
 
 const navigationGroups = [
   {
@@ -33,8 +32,16 @@ const navigationGroups = [
 ];
 
 function DashboardLayout({ children, user }) {
-  const handleLogout = async () => {
-    if (auth) await signOut(auth);
+  const navigation = navigationGroups
+    .filter(
+      (group) => user.role === "admin" || group.label !== "Administration",
+    )
+    .filter(
+      (group) => user.role !== "data_entry" || group.label === "Data entry",
+    );
+
+  const handleLogout = () => {
+    clearSession();
     window.location.assign("/");
   };
 
@@ -46,8 +53,11 @@ function DashboardLayout({ children, user }) {
         </a>
         <p className="dashboard-sidebar__caption">Operations dashboard</p>
         <p className="dashboard-sidebar__caption">{user.name || user.email}</p>
+        <p className="dashboard-sidebar__caption">
+          {user.role.replaceAll("_", " ")}
+        </p>
         <nav className="dashboard-nav" aria-label="Dashboard navigation">
-          {navigationGroups.map((group) => (
+          {navigation.map((group) => (
             <div className="dashboard-nav__group" key={group.label}>
               <p>{group.label}</p>
               {group.links.map((link) => (

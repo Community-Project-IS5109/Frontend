@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { apiRequest } from "./lib/api";
-import { auth, firebaseConfigured } from "./lib/firebase";
+import { apiRequest, clearSession, getSession, saveSession } from "./lib/api";
 import AuthLayout from "./layouts/AuthLayout";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Login from "./pages/auth/Login";
-import ResetPassword from "./pages/auth/ResetPassword";
 import Signup from "./pages/auth/Signup";
 import ExecutiveDashboard from "./pages/dashboards/ExecutiveDashboard";
 import FutureEstimates from "./pages/dashboards/FutureEstimates";
@@ -20,32 +17,38 @@ import "./App.css";
 
 function App() {
   const path = window.location.pathname;
-  const [user, setUser] = useState(null);
-  const [authReady, setAuthReady] = useState(!firebaseConfigured);
+  const [user, setUser] = useState(() => getSession()?.user ?? null);
+  const [authReady, setAuthReady] = useState(() => !getSession());
 
   useEffect(() => {
-    if (!auth) return undefined;
+    if (!getSession()) return;
+    let active = true;
+    apiRequest("/auth/me")
+      .then((profile) => {
+        if (!active) return;
+        saveSession({ ...getSession(), user: profile });
+        setUser(profile);
+      })
+      .catch(() => {
+        clearSession();
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
 
-    return onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser) {
-        setUser(null);
-        setAuthReady(true);
-        return;
-      }
-
-      try {
-        setUser(await apiRequest("/auth/me"));
-      } catch {
-        setUser(null);
-        await signOut(auth);
-      } finally {
-        setAuthReady(true);
-      }
-    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const dashboardPages = {
-    "/dashboard": <ExecutiveDashboard />,
+    "/dashboard":
+      user?.role === "data_entry" ? (
+        <ProductionEntry />
+      ) : (
+        <ExecutiveDashboard />
+      ),
     "/dashboard/production": <TeaProduction />,
     "/dashboard/forecasts": <FutureEstimates />,
     "/dashboard/reports": <Reports />,
@@ -60,15 +63,27 @@ function App() {
   };
 
   if (path.startsWith("/dashboard")) {
-    if (!firebaseConfigured || !authReady || !user) {
+    if (!authReady || !user) {
       return (
         <AuthLayout>
-          {!firebaseConfigured || authReady ? (
+          {authReady ? (
             <Login />
           ) : (
             <p role="status">Checking your session...</p>
           )}
         </AuthLayout>
+      );
+    }
+
+    const forbiddenAdminPage =
+      path.startsWith("/dashboard/admin") && user.role !== "admin";
+    if (forbiddenAdminPage) {
+      return (
+        <DashboardLayout user={user}>
+          <section className="dashboard-placeholder" role="alert">
+            <h1>This page is not available for your role.</h1>
+          </section>
+        </DashboardLayout>
       );
     }
 
@@ -79,14 +94,7 @@ function App() {
     );
   }
 
-  const page =
-    path === "/reset-password" ? (
-      <ResetPassword />
-    ) : path === "/signup" ? (
-      <Signup />
-    ) : (
-      <Login />
-    );
+  const page = path === "/signup" ? <Signup /> : <Login />;
 
   return <AuthLayout>{page}</AuthLayout>;
 }
