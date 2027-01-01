@@ -1,8 +1,14 @@
+const onVercel = window.location.hostname.endsWith(".vercel.app");
 const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000/api/v1"
+  onVercel
+    ? "/api/v1"
+    : (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000/api/v1")
 ).replace(/\/$/, "");
 const forecastBaseUrl = (
-  import.meta.env.VITE_FORECAST_API_BASE_URL ?? "http://localhost:8000/api/v1"
+  onVercel
+    ? "/forecast-api/api/v1"
+    : (import.meta.env.VITE_FORECAST_API_BASE_URL ??
+      "http://localhost:8000/api/v1")
 ).replace(/\/$/, "");
 
 const SESSION_KEY = "forest-hill-session";

@@ -20,14 +20,23 @@ Install dependencies:
 npm install
 ```
 
-Copy `.env.example` to `.env` if the backend API uses a different URL. The frontend needs only the API base URLs; all Firebase configuration and Admin credentials stay on the backend.
+Copy `.env.example` to `.env` for local development if needed. The frontend needs only API URLs; Firebase configuration and Admin credentials stay on the backend.
+
+In production, Vercel rewrites same-origin API paths to the deployed Render services, so Vercel environment variables are not required:
+
+```text
+Node API:     /api/v1 -> https://community-project-backend-node.onrender.com/api/v1
+Forecast API: /forecast-api/api/v1 -> https://community-project-backend-python.onrender.com/api/v1
+```
+
+`vercel.json` also rewrites dashboard paths such as `/dashboard` to the SPA entry point, so direct visits and browser refreshes do not return Vercel 404s. Local `.env` values continue to point to local Node and Python services.
 
 Start the separate backend repository's services:
 
 - Node API: `http://localhost:4000`
 - Python forecast API: `http://localhost:8000`
 
-Set the Node API's CORS origin to the Vite origin, normally `http://localhost:5173`, if it differs from its default.
+The backend allows both `http://localhost:5173` and `https://frontend-lyart-theta-85.vercel.app`. In each Render service, set `CORS_ORIGIN` to `http://localhost:5173,https://frontend-lyart-theta-85.vercel.app` if overriding the code defaults. Include any additional frontend origins as comma-separated values, then redeploy the Render services.
 
 Start the frontend:
 
