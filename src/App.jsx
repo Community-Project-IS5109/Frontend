@@ -5,6 +5,7 @@ import DashboardLayout from "./layouts/DashboardLayout";
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import ExecutiveDashboard from "./pages/dashboards/ExecutiveDashboard";
+import CommunityAndEnvironment from "./pages/dashboards/CommunityAndEnvironment";
 import FutureEstimates from "./pages/dashboards/FutureEstimates";
 import TeaProduction from "./pages/dashboards/TeaProduction";
 import Employeement from "./pages/dashboards/Employeement";
@@ -54,7 +55,7 @@ function App() {
     "/dashboard/production": <TeaProduction />,
     "/dashboard/forecasts": <FutureEstimates />,
     "/dashboard/reports": <Reports />,
-    "/dashboard/community": <ComingSoonPage />,
+    "/dashboard/community": <CommunityAndEnvironment />,
     "/dashboard/employment": <Employeement />,
     "/dashboard/sales": <SalesAndMarkets />,
     "/dashboard/data-entry/production": <ProductionEntry />,
