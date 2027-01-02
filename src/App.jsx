@@ -7,6 +7,7 @@ import Signup from "./pages/auth/Signup";
 import ExecutiveDashboard from "./pages/dashboards/ExecutiveDashboard";
 import FutureEstimates from "./pages/dashboards/FutureEstimates";
 import TeaProduction from "./pages/dashboards/TeaProduction";
+import Employeement from "./pages/dashboards/Employeement";
 import UserAccounts from "./pages/admin/UserAccounts";
 import EmployeeEntry from "./pages/data-entry/EmployeeEntry";
 import FarmerEntry from "./pages/data-entry/FarmerEntry";
@@ -53,7 +54,7 @@ function App() {
     "/dashboard/forecasts": <FutureEstimates />,
     "/dashboard/reports": <Reports />,
     "/dashboard/community": <ComingSoonPage />,
-    "/dashboard/employment": <ComingSoonPage />,
+    "/dashboard/employment": <Employeement />,
     "/dashboard/sales": <ComingSoonPage />,
     "/dashboard/data-entry/production": <ProductionEntry />,
     "/dashboard/data-entry/farmer": <FarmerEntry />,
