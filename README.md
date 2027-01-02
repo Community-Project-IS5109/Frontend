@@ -75,6 +75,24 @@ npm run build
 | `/dashboard/admin/users`           | Admin signup approvals   |
 
 
+## Folder Structure
+
+```text
+src/
+├── assets/          # Static assets such as images and icons
+├── components/      # Reusable UI components (buttons, forms, tables, cards)
+├── layouts/         # Shared page layouts (AuthLayout, DashboardLayout)
+├── lib/             # Shared library configurations and client helpers
+├── pages/           # Feature-based page views
+│   ├── admin/       # Admin user approval and management pages
+│   ├── auth/        # Login and signup pages
+│   ├── dashboards/  # Executive, production, sales, employment, community, and forecast views
+│   ├── data-entry/  # Production, farmer, employee, and sales data entry forms
+│   └── reports/     # CSV report generation views
+├── services/        # API client configuration and backend/forecast request handlers
+└── utils/           # Helper functions (date/currency formatters, validation helpers)
+```
+
 ## Tech Stack
 
 - Frontend: React, Tailwind CSS
