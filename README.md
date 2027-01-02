@@ -51,6 +51,7 @@ The browser stores the backend-issued tokens in `sessionStorage` for the current
 ## Checks
 
 ```bash
+npm test
 npm run lint
 npm run build
 ```
