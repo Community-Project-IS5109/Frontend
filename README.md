@@ -58,17 +58,18 @@ npm run build
 
 ## Routes
 
-| Route                              | Page                   |
-| ---------------------------------- | ---------------------- |
-| `/`                                | Login                  |
-| `/signup`                          | Signup request         |
-| `/dashboard`                       | Executive dashboard    |
-| `/dashboard/production`            | Tea production         |
-| `/dashboard/forecasts`             | Yield estimates        |
-| `/dashboard/reports`               | Reports                |
-| `/dashboard/sales`                 | Sales and Market       |
-| `/dashboard/data-entry/production` | Production data entry  |
-| `/dashboard/data-entry/farmer`     | Farmer data entry      |
-| `/dashboard/data-entry/employee`   | Employee data entry    |
-| `/dashboard/data-entry/sales`      | Sales data entry       |
-| `/dashboard/admin/users`           | Admin signup approvals |
+| Route                              | Page                     |
+| ---------------------------------- | ----------------------   |
+| `/`                                | Login                    |
+| `/signup`                          | Signup request           |
+| `/dashboard`                       | Executive dashboard      |
+| `/dashboard/production`            | Tea production           |
+| `/dashboard/forecasts`             | Yield estimates          |
+| `/dashboard/reports`               | Reports                  |
+| `/dashboard/sales`                 | Sales and Market         |
+| `/dashboard/community`             | Community and Environment|
+| `/dashboard/data-entry/production` | Production data entry    |
+| `/dashboard/data-entry/farmer`     | Farmer data entry        |
+| `/dashboard/data-entry/employee`   | Employee data entry      |
+| `/dashboard/data-entry/sales`      | Sales data entry         |
+| `/dashboard/admin/users`           | Admin signup approvals   |
