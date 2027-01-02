@@ -108,7 +108,7 @@ const Employeement = () => {
             <thead>
               <tr className="bg-gray-50 text-gray-600 text-sm border-b">
                 <th className="p-3 font-medium">Employee</th>
-                <th class="p-3 font-medium">Position</th>
+                <th className="p-3 font-medium">Position</th>
                 <th className="p-3 font-medium">Employment date</th>
                 <th className="p-3 font-medium">Local</th>
                 <th className="p-3 font-medium">Status</th>
