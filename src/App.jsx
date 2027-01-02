@@ -15,6 +15,7 @@ import ProductionEntry from "./pages/data-entry/ProductionEntry";
 import SalesEntry from "./pages/data-entry/SalesEntry";
 import Reports from "./pages/reports/Reports";
 import SalesAndMarkets from "./pages/dashboards/SalesAndMarkets";
+import CommunityAndEnvironment from "./pages/dashboards/CommunityAndEnvironment";
 import "./App.css";
 
 function App() {
@@ -53,8 +54,9 @@ function App() {
       ),
     "/dashboard/production": <TeaProduction />,
     "/dashboard/forecasts": <FutureEstimates />,
+    "/dashboard/estimates": <FutureEstimates />,
     "/dashboard/reports": <Reports />,
-    "/dashboard/community": <ComingSoonPage />,
+    "/dashboard/community": <CommunityAndEnvironment />,
     "/dashboard/employment": <Employeement />,
     "/dashboard/sales": <SalesAndMarkets />,
     "/dashboard/data-entry/production": <ProductionEntry />,
