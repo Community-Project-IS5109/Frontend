@@ -73,3 +73,14 @@ npm run build
 | `/dashboard/data-entry/employee`   | Employee data entry      |
 | `/dashboard/data-entry/sales`      | Sales data entry         |
 | `/dashboard/admin/users`           | Admin signup approvals   |
+
+
+## Tech Stack
+
+- Frontend: React, Tailwind CSS
+- Backend: Node.js, Express.js
+- Database: Firebase/Firestore
+- ML & Forecasting: Python
+- Deployment: Vercel (Frontend), Render (Backend)
+- Testing: Postman (API Testing), Unit Test Cases 
+
