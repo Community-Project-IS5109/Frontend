@@ -65,6 +65,7 @@ npm run build
 | `/dashboard/production`            | Tea production         |
 | `/dashboard/forecasts`             | Yield estimates        |
 | `/dashboard/reports`               | Reports                |
+| `/dashboard/sales`                 | Sales and Market       |
 | `/dashboard/data-entry/production` | Production data entry  |
 | `/dashboard/data-entry/farmer`     | Farmer data entry      |
 | `/dashboard/data-entry/employee`   | Employee data entry    |
