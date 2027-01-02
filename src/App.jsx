@@ -16,7 +16,6 @@ import ProductionEntry from "./pages/data-entry/ProductionEntry";
 import SalesEntry from "./pages/data-entry/SalesEntry";
 import Reports from "./pages/reports/Reports";
 import SalesAndMarkets from "./pages/dashboards/SalesAndMarkets";
-import CommunityAndEnvironment from "./pages/dashboards/CommunityAndEnvironment";
 import "./App.css";
 
 function App() {
