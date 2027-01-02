@@ -51,9 +51,9 @@ async function request(baseUrl, path, options = {}) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new ApiError(
-      payload.error ?? `Request failed (${response.status}).`,
+      payload.error ?? payload.detail ?? `Request failed (${response.status}).`,
       response.status,
-      payload.code,
+      payload.code ?? payload.detail,
     );
   }
   return payload.data ?? payload;
@@ -91,7 +91,7 @@ async function refreshSession() {
   return refreshInProgress;
 }
 
-export async function apiRequest(path, options = {}) {
+async function authorizedRequest(baseUrl, path, options = {}) {
   const currentSession = getSession();
   if (!currentSession?.idToken) {
     throw new ApiError("Sign in before accessing Forest Hill Tea data.", 401);
@@ -100,18 +100,22 @@ export async function apiRequest(path, options = {}) {
   const makeRequest = (idToken) => {
     const headers = new Headers(options.headers);
     headers.set("Authorization", `Bearer ${idToken}`);
-    return request(apiBaseUrl, path, { ...options, headers });
+    return request(baseUrl, path, { ...options, headers });
   };
 
   try {
     return await makeRequest(currentSession.idToken);
   } catch (error) {
-    if (error.status !== 401 || path === "/auth/refresh") throw error;
+    if (error.status !== 401) throw error;
     const refreshed = await refreshSession();
     return makeRequest(refreshed.idToken);
   }
 }
 
+export function apiRequest(path, options = {}) {
+  return authorizedRequest(apiBaseUrl, path, options);
+}
+
 export function forecastRequest(path, options = {}) {
-  return request(forecastBaseUrl, path, options);
+  return authorizedRequest(forecastBaseUrl, path, options);
 }
