@@ -14,6 +14,7 @@ import FarmerEntry from "./pages/data-entry/FarmerEntry";
 import ProductionEntry from "./pages/data-entry/ProductionEntry";
 import SalesEntry from "./pages/data-entry/SalesEntry";
 import Reports from "./pages/reports/Reports";
+import SalesAndMarkets from "./pages/dashboards/SalesAndMarkets";
 import "./App.css";
 
 function App() {
@@ -55,7 +56,7 @@ function App() {
     "/dashboard/reports": <Reports />,
     "/dashboard/community": <ComingSoonPage />,
     "/dashboard/employment": <Employeement />,
-    "/dashboard/sales": <ComingSoonPage />,
+    "/dashboard/sales": <SalesAndMarkets />,
     "/dashboard/data-entry/production": <ProductionEntry />,
     "/dashboard/data-entry/farmer": <FarmerEntry />,
     "/dashboard/data-entry/employee": <EmployeeEntry />,
