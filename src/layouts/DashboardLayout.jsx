@@ -56,6 +56,7 @@ function DashboardLayout({ children, user }) {
         <p className="dashboard-sidebar__caption">
           {user.role.replaceAll("_", " ")}
         </p>
+        <br />
         <nav className="dashboard-nav" aria-label="Dashboard navigation">
           {navigation.map((group) => (
             <div className="dashboard-nav__group" key={group.label}>
