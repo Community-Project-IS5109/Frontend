@@ -3,6 +3,7 @@ import { apiRequest } from "../../lib/api";
 
 const SalesEntry = () => {
   const [sales, setSales] = useState([]);
+  const [editingSale, setEditingSale] = useState(null);
   const [amounts, setAmounts] = useState({ quantityKg: "", unitPriceLkr: "" });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -47,28 +48,62 @@ const SalesEntry = () => {
     setMessage("");
     setIsSaving(true);
     try {
-      await apiRequest("/sales", {
-        method: "POST",
-        body: JSON.stringify({
-          saleDate: values.get("saleDate"),
-          batchId: values.get("batchId").trim(),
-          teaType: values.get("teaType"),
-          marketType: values.get("marketType"),
-          marketCountry: values.get("marketCountry").trim(),
-          customerName: values.get("customerName").trim(),
-          quantityKg,
-          unitPriceLkr,
-          totalLkr: quantityKg * unitPriceLkr,
-        }),
-      });
+      await apiRequest(
+        editingSale ? `/sales/${encodeURIComponent(editingSale.id)}` : "/sales",
+        {
+          method: editingSale ? "PATCH" : "POST",
+          body: JSON.stringify({
+            saleDate: values.get("saleDate"),
+            batchId: values.get("batchId").trim(),
+            teaType: values.get("teaType"),
+            marketType: values.get("marketType"),
+            marketCountry: values.get("marketCountry").trim(),
+            customerName: values.get("customerName").trim(),
+            quantityKg,
+            unitPriceLkr,
+            totalLkr: quantityKg * unitPriceLkr,
+          }),
+        },
+      );
       form.reset();
       setAmounts({ quantityKg: "", unitPriceLkr: "" });
-      setMessage("Sale saved.");
+      setMessage(editingSale ? "Sale updated." : "Sale saved.");
+      setEditingSale(null);
       await reloadSales();
     } catch (saveError) {
       setError(saveError.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const editSale = (sale) => {
+    setEditingSale(sale);
+    setAmounts({
+      quantityKg: String(sale.quantityKg ?? ""),
+      unitPriceLkr: String(sale.unitPriceLkr ?? ""),
+    });
+    setError("");
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const deleteSale = async (sale) => {
+    if (!window.confirm(`Delete sale for batch ${sale.batchId}?`)) return;
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/sales/${encodeURIComponent(sale.id)}`, {
+        method: "DELETE",
+      });
+      if (editingSale?.id === sale.id) {
+        setEditingSale(null);
+        setAmounts({ quantityKg: "", unitPriceLkr: "" });
+      }
+      setSales((current) => current.filter((item) => item.id !== sale.id));
+      setMessage("Sale deleted.");
+    } catch (deleteError) {
+      setError(deleteError.message);
     }
   };
 
@@ -85,10 +120,13 @@ const SalesEntry = () => {
       </p>
 
       <form
+        key={editingSale?.id ?? "new-sale"}
         className="border rounded-lg p-6 mb-8 bg-white shadow-sm"
         onSubmit={saveSale}
       >
-        <h2 className="text-xl font-semibold mb-6">Add sale</h2>
+        <h2 className="text-xl font-semibold mb-6">
+          {editingSale ? "Edit sale" : "Add sale"}
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-4">
           <label className="block text-sm font-medium">
             Sale date
@@ -96,7 +134,9 @@ const SalesEntry = () => {
               name="saleDate"
               type="date"
               required
-              defaultValue={new Date().toISOString().slice(0, 10)}
+              defaultValue={
+                editingSale?.saleDate ?? new Date().toISOString().slice(0, 10)
+              }
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
           </label>
@@ -106,6 +146,7 @@ const SalesEntry = () => {
               name="batchId"
               type="text"
               required
+              defaultValue={editingSale?.batchId ?? ""}
               placeholder="Enter production batch number"
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
@@ -114,7 +155,7 @@ const SalesEntry = () => {
             Tea type
             <select
               name="teaType"
-              defaultValue="black"
+              defaultValue={editingSale?.teaType ?? "black"}
               required
               className="mt-1 w-full border border-gray-300 rounded p-2"
             >
@@ -128,7 +169,7 @@ const SalesEntry = () => {
             Market type
             <select
               name="marketType"
-              defaultValue="export"
+              defaultValue={editingSale?.marketType ?? "export"}
               required
               className="mt-1 w-full border border-gray-300 rounded p-2"
             >
@@ -141,6 +182,7 @@ const SalesEntry = () => {
             <input
               name="marketCountry"
               type="text"
+              defaultValue={editingSale?.marketCountry ?? ""}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
           </label>
@@ -149,6 +191,7 @@ const SalesEntry = () => {
             <input
               name="customerName"
               type="text"
+              defaultValue={editingSale?.customerName ?? ""}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
           </label>
@@ -189,11 +232,13 @@ const SalesEntry = () => {
             disabled={isSaving}
             className="px-4 py-2 bg-[#1b4332] text-white rounded disabled:opacity-60"
           >
-            {isSaving ? "Saving..." : "Save sale"}
+            {isSaving ? "Saving..." : editingSale ? "Update sale" : "Save sale"}
           </button>
           <button
-            type="reset"
-            onClick={() => {
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.form.reset();
+              setEditingSale(null);
               setAmounts({ quantityKg: "", unitPriceLkr: "" });
               setError("");
               setMessage("");
@@ -227,6 +272,7 @@ const SalesEntry = () => {
                 <th className="p-3 font-medium">Market</th>
                 <th className="p-3 font-medium">Quantity</th>
                 <th className="p-3 font-medium">Total (LKR)</th>
+                <th className="p-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="text-sm">
@@ -243,11 +289,29 @@ const SalesEntry = () => {
                         Number(sale.quantityKg) * Number(sale.unitPriceLkr),
                     )}
                   </td>
+                  <td className="p-3">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => editSale(sale)}
+                        className="text-[#1b4332] hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteSale(sale)}
+                        className="text-red-700 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
               {!sales.length && (
                 <tr>
-                  <td className="p-3 text-gray-500" colSpan="6">
+                  <td className="p-3 text-gray-500" colSpan="7">
                     No sales records found.
                   </td>
                 </tr>

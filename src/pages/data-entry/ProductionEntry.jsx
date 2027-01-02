@@ -3,6 +3,8 @@ import { apiRequest } from "../../lib/api";
 
 const ProductionEntry = () => {
   const [farmers, setFarmers] = useState([]);
+  const [productions, setProductions] = useState([]);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     date: new Date().toISOString().slice(0, 10),
     batchNumber: "",
@@ -27,6 +29,28 @@ const ProductionEntry = () => {
     };
   }, []);
 
+  const loadProductions = async () => {
+    try {
+      setProductions(await apiRequest("/production?limit=100"));
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/production?limit=100")
+      .then((records) => {
+        if (active) setProductions(records);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const updateField = (event) => {
     setForm((current) => ({
       ...current,
@@ -37,6 +61,7 @@ const ProductionEntry = () => {
   };
 
   const clearForm = () => {
+    setEditingId(null);
     setForm({
       date: new Date().toISOString().slice(0, 10),
       batchNumber: "",
@@ -53,19 +78,59 @@ const ProductionEntry = () => {
     setMessage("");
     setIsSaving(true);
     try {
-      await apiRequest("/production", {
-        method: "POST",
-        body: JSON.stringify({
-          ...form,
-          greenLeafWeightKg: Number(form.greenLeafWeightKg),
-        }),
-      });
-      setMessage("Production entry saved.");
+      await apiRequest(
+        editingId
+          ? `/production/${encodeURIComponent(editingId)}`
+          : "/production",
+        {
+          method: editingId ? "PATCH" : "POST",
+          body: JSON.stringify({
+            ...form,
+            greenLeafWeightKg: Number(form.greenLeafWeightKg),
+          }),
+        },
+      );
       clearForm();
+      setMessage(
+        editingId ? "Production entry updated." : "Production entry saved.",
+      );
+      await loadProductions();
     } catch (saveError) {
       setError(saveError.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const editProduction = (record) => {
+    setEditingId(record.id);
+    setForm({
+      date: record.date ?? "",
+      batchNumber: record.batchNumber ?? "",
+      greenLeafWeightKg: String(record.greenLeafWeightKg ?? ""),
+      farmerId: record.farmerId ?? "",
+    });
+    setError("");
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const deleteProduction = async (record) => {
+    if (!window.confirm(`Delete production batch ${record.batchNumber}?`))
+      return;
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/production/${encodeURIComponent(record.id)}`, {
+        method: "DELETE",
+      });
+      if (editingId === record.id) clearForm();
+      setProductions((current) =>
+        current.filter((item) => item.id !== record.id),
+      );
+      setMessage("Production entry deleted.");
+    } catch (deleteError) {
+      setError(deleteError.message);
     }
   };
 
@@ -98,7 +163,9 @@ const ProductionEntry = () => {
         className="border rounded-lg p-6 mb-8 bg-white shadow-sm"
         onSubmit={saveEntry}
       >
-        <h2 className="text-xl font-semibold mb-6">Log daily intake</h2>
+        <h2 className="text-xl font-semibold mb-6">
+          {editingId ? "Edit production entry" : "Log daily intake"}
+        </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-4">
           <div>
@@ -190,7 +257,7 @@ const ProductionEntry = () => {
             disabled={isSaving}
             className="px-4 py-2 bg-[#1b4332] text-white rounded hover:bg-green-900 disabled:opacity-60"
           >
-            {isSaving ? "Saving..." : "Save entry"}
+            {isSaving ? "Saving..." : editingId ? "Update entry" : "Save entry"}
           </button>
           <button
             type="button"
@@ -211,6 +278,58 @@ const ProductionEntry = () => {
           </p>
         )}
       </form>
+
+      <section className="border rounded-lg p-6 bg-white shadow-sm">
+        <h2 className="text-lg font-semibold mb-4">Production records</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-180 text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 text-gray-600 text-sm border-b">
+                <th className="p-3 font-medium">Date</th>
+                <th className="p-3 font-medium">Batch</th>
+                <th className="p-3 font-medium">Farmer</th>
+                <th className="p-3 font-medium">Weight</th>
+                <th className="p-3 font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="text-sm">
+              {productions.map((record) => (
+                <tr className="border-b" key={record.id}>
+                  <td className="p-3">{record.date}</td>
+                  <td className="p-3">{record.batchNumber}</td>
+                  <td className="p-3">{record.farmerId}</td>
+                  <td className="p-3">{record.greenLeafWeightKg} kg</td>
+                  <td className="p-3">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => editProduction(record)}
+                        className="text-[#1b4332] hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteProduction(record)}
+                        className="text-red-700 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!productions.length && (
+                <tr>
+                  <td className="p-3 text-gray-500" colSpan="5">
+                    No production records found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 };

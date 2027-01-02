@@ -6,6 +6,7 @@ const inputClass =
 
 const FarmerEntry = () => {
   const [farmers, setFarmers] = useState([]);
+  const [editingFarmer, setEditingFarmer] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -40,25 +41,57 @@ const FarmerEntry = () => {
     setMessage("");
     setIsSaving(true);
     try {
-      await apiRequest("/farmers", {
-        method: "POST",
-        body: JSON.stringify({
-          farmerId: values.get("farmerId").trim(),
-          fullName: values.get("fullName").trim(),
-          estateName: values.get("estateName").trim(),
-          village: values.get("village").trim(),
-          registrationDate: values.get("registrationDate"),
-          contactNumber: values.get("contactNumber").trim(),
-          active: true,
-        }),
-      });
+      await apiRequest(
+        editingFarmer
+          ? `/farmers/${encodeURIComponent(editingFarmer.id)}`
+          : "/farmers",
+        {
+          method: editingFarmer ? "PATCH" : "POST",
+          body: JSON.stringify({
+            farmerId: values.get("farmerId").trim(),
+            fullName: values.get("fullName").trim(),
+            estateName: values.get("estateName").trim(),
+            village: values.get("village").trim(),
+            registrationDate: values.get("registrationDate"),
+            contactNumber: values.get("contactNumber").trim(),
+            active: true,
+          }),
+        },
+      );
       form.reset();
-      setMessage("Farmer saved.");
+      setMessage(editingFarmer ? "Farmer updated." : "Farmer saved.");
+      setEditingFarmer(null);
       await loadFarmers();
     } catch (saveError) {
       setError(saveError.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const editFarmer = (farmer) => {
+    setEditingFarmer(farmer);
+    setError("");
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const deleteFarmer = async (farmer) => {
+    if (
+      !window.confirm(`Delete farmer ${farmer.farmerId} - ${farmer.fullName}?`)
+    )
+      return;
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/farmers/${encodeURIComponent(farmer.id)}`, {
+        method: "DELETE",
+      });
+      if (editingFarmer?.id === farmer.id) setEditingFarmer(null);
+      setFarmers((current) => current.filter((item) => item.id !== farmer.id));
+      setMessage("Farmer deleted.");
+    } catch (deleteError) {
+      setError(deleteError.message);
     }
   };
 
@@ -87,10 +120,13 @@ const FarmerEntry = () => {
 
       {/* Form Section */}
       <form
+        key={editingFarmer?.id ?? "new-farmer"}
         className="border rounded-lg p-6 mb-8 bg-white shadow-sm"
         onSubmit={saveFarmer}
       >
-        <h2 className="text-xl font-semibold mb-6">Add farmer</h2>
+        <h2 className="text-xl font-semibold mb-6">
+          {editingFarmer ? "Edit farmer" : "Add farmer"}
+        </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-4">
           <div>
@@ -104,6 +140,7 @@ const FarmerEntry = () => {
               id="farmer-id"
               name="farmerId"
               type="text"
+              defaultValue={editingFarmer?.farmerId ?? ""}
               required
               className={inputClass}
             />
@@ -119,6 +156,7 @@ const FarmerEntry = () => {
               id="farmer-name"
               name="fullName"
               type="text"
+              defaultValue={editingFarmer?.fullName ?? ""}
               required
               className={inputClass}
             />
@@ -137,6 +175,7 @@ const FarmerEntry = () => {
               id="farmer-estate"
               name="estateName"
               type="text"
+              defaultValue={editingFarmer?.estateName ?? ""}
               className={inputClass}
             />
           </div>
@@ -151,6 +190,7 @@ const FarmerEntry = () => {
               id="farmer-village"
               name="village"
               type="text"
+              defaultValue={editingFarmer?.village ?? ""}
               className={inputClass}
             />
           </div>
@@ -168,6 +208,7 @@ const FarmerEntry = () => {
               id="farmer-registration"
               name="registrationDate"
               type="date"
+              defaultValue={editingFarmer?.registrationDate ?? ""}
               className={inputClass}
             />
           </div>
@@ -182,6 +223,7 @@ const FarmerEntry = () => {
               id="farmer-contact"
               name="contactNumber"
               type="tel"
+              defaultValue={editingFarmer?.contactNumber ?? ""}
               className={inputClass}
             />
           </div>
@@ -193,11 +235,17 @@ const FarmerEntry = () => {
             disabled={isSaving}
             className="px-4 py-2 bg-[#1b4332] text-white rounded hover:bg-green-900 disabled:opacity-60"
           >
-            {isSaving ? "Saving..." : "Save farmer"}
+            {isSaving
+              ? "Saving..."
+              : editingFarmer
+                ? "Update farmer"
+                : "Save farmer"}
           </button>
           <button
-            type="reset"
-            onClick={() => {
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.form.reset();
+              setEditingFarmer(null);
               setError("");
               setMessage("");
             }}
@@ -228,6 +276,7 @@ const FarmerEntry = () => {
               <th className="p-3 font-medium">Location</th>
               <th className="p-3 font-medium">Last updated</th>
               <th className="p-3 font-medium">Status</th>
+              <th className="p-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody className="text-sm">
@@ -245,11 +294,29 @@ const FarmerEntry = () => {
                 <td className="p-3">
                   {farmer.active === false ? "Inactive" : "Active"}
                 </td>
+                <td className="p-3">
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => editFarmer(farmer)}
+                      className="text-[#1b4332] hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteFarmer(farmer)}
+                      className="text-red-700 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
             {!farmers.length && (
               <tr>
-                <td className="p-3 text-gray-500" colSpan="4">
+                <td className="p-3 text-gray-500" colSpan="5">
                   No farmer records found.
                 </td>
               </tr>

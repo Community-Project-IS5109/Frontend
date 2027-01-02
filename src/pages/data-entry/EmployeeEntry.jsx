@@ -3,6 +3,7 @@ import { apiRequest } from "../../lib/api";
 
 const EmployeeEntry = () => {
   const [employees, setEmployees] = useState([]);
+  const [editingEmployee, setEditingEmployee] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -37,26 +38,62 @@ const EmployeeEntry = () => {
     setMessage("");
     setIsSaving(true);
     try {
-      await apiRequest("/employees", {
-        method: "POST",
-        body: JSON.stringify({
-          employeeId: values.get("employeeId").trim(),
-          fullName: values.get("fullName").trim(),
-          position: values.get("position").trim(),
-          gender: values.get("gender"),
-          localEmployee: values.get("localEmployee") === "true",
-          employmentDate: values.get("employmentDate"),
-          contact: values.get("contact").trim(),
-          active: true,
-        }),
-      });
+      await apiRequest(
+        editingEmployee
+          ? `/employees/${encodeURIComponent(editingEmployee.id)}`
+          : "/employees",
+        {
+          method: editingEmployee ? "PATCH" : "POST",
+          body: JSON.stringify({
+            employeeId: values.get("employeeId").trim(),
+            fullName: values.get("fullName").trim(),
+            position: values.get("position").trim(),
+            gender: values.get("gender"),
+            localEmployee: values.get("localEmployee") === "true",
+            employmentDate: values.get("employmentDate"),
+            contact: values.get("contact").trim(),
+            active: true,
+          }),
+        },
+      );
       form.reset();
-      setMessage("Employee saved.");
+      setMessage(editingEmployee ? "Employee updated." : "Employee saved.");
+      setEditingEmployee(null);
       await reloadEmployees();
     } catch (saveError) {
       setError(saveError.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const editEmployee = (employee) => {
+    setEditingEmployee(employee);
+    setError("");
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const deleteEmployee = async (employee) => {
+    if (
+      !window.confirm(
+        `Delete employee ${employee.employeeId} - ${employee.fullName}?`,
+      )
+    )
+      return;
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/employees/${encodeURIComponent(employee.id)}`, {
+        method: "DELETE",
+      });
+      if (editingEmployee?.id === employee.id) setEditingEmployee(null);
+      setEmployees((current) =>
+        current.filter((item) => item.id !== employee.id),
+      );
+      setMessage("Employee deleted.");
+    } catch (deleteError) {
+      setError(deleteError.message);
     }
   };
 
@@ -68,16 +105,20 @@ const EmployeeEntry = () => {
       </p>
 
       <form
+        key={editingEmployee?.id ?? "new-employee"}
         className="border rounded-lg p-6 mb-8 bg-white shadow-sm"
         onSubmit={saveEmployee}
       >
-        <h2 className="text-xl font-semibold mb-6">Add employee</h2>
+        <h2 className="text-xl font-semibold mb-6">
+          {editingEmployee ? "Edit employee" : "Add employee"}
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-4">
           <label className="block text-sm font-medium">
             Employee ID
             <input
               name="employeeId"
               type="text"
+              defaultValue={editingEmployee?.employeeId ?? ""}
               required
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
@@ -87,6 +128,7 @@ const EmployeeEntry = () => {
             <input
               name="fullName"
               type="text"
+              defaultValue={editingEmployee?.fullName ?? ""}
               required
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
@@ -97,6 +139,7 @@ const EmployeeEntry = () => {
           <input
             name="position"
             type="text"
+            defaultValue={editingEmployee?.position ?? ""}
             required
             className="mt-1 w-full border border-gray-300 rounded p-2"
           />
@@ -106,7 +149,7 @@ const EmployeeEntry = () => {
             Gender (optional)
             <select
               name="gender"
-              defaultValue=""
+              defaultValue={editingEmployee?.gender ?? ""}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             >
               <option value="">Prefer not to say</option>
@@ -119,7 +162,7 @@ const EmployeeEntry = () => {
             Local employee?
             <select
               name="localEmployee"
-              defaultValue="true"
+              defaultValue={String(editingEmployee?.localEmployee ?? true)}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             >
               <option value="true">Yes</option>
@@ -131,6 +174,7 @@ const EmployeeEntry = () => {
             <input
               name="employmentDate"
               type="date"
+              defaultValue={editingEmployee?.employmentDate ?? ""}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
           </label>
@@ -139,6 +183,7 @@ const EmployeeEntry = () => {
             <input
               name="contact"
               type="text"
+              defaultValue={editingEmployee?.contact ?? ""}
               className="mt-1 w-full border border-gray-300 rounded p-2"
             />
           </label>
@@ -149,11 +194,17 @@ const EmployeeEntry = () => {
             disabled={isSaving}
             className="px-4 py-2 bg-[#1b4332] text-white rounded disabled:opacity-60"
           >
-            {isSaving ? "Saving..." : "Save employee"}
+            {isSaving
+              ? "Saving..."
+              : editingEmployee
+                ? "Update employee"
+                : "Save employee"}
           </button>
           <button
-            type="reset"
-            onClick={() => {
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.form.reset();
+              setEditingEmployee(null);
               setError("");
               setMessage("");
             }}
@@ -184,6 +235,7 @@ const EmployeeEntry = () => {
                 <th className="p-3 font-medium">Position</th>
                 <th className="p-3 font-medium">Contact</th>
                 <th className="p-3 font-medium">Status</th>
+                <th className="p-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="text-sm">
@@ -197,11 +249,29 @@ const EmployeeEntry = () => {
                   <td className="p-3">
                     {employee.active === false ? "Inactive" : "Active"}
                   </td>
+                  <td className="p-3">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => editEmployee(employee)}
+                        className="text-[#1b4332] hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteEmployee(employee)}
+                        className="text-red-700 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
               {!employees.length && (
                 <tr>
-                  <td className="p-3 text-gray-500" colSpan="4">
+                  <td className="p-3 text-gray-500" colSpan="5">
                     No employee records found.
                   </td>
                 </tr>
